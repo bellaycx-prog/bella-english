@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bella英语知识库</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+SC:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans SC', system-ui, sans-serif;
+        }
+        .font-title {
+            font-family: 'Noto Sans SC', sans-serif;
+        }
+        .scroll-margin-top {
+            scroll-margin-top: 100px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+    <!-- 顶部标题 -->
+    <header class="bg-gradient-to-r from-slate-800 via-slate-700 to-slate-800 text-white py-5 shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 text-center">
+            <h1 class="font-title text-3xl md:text-4xl font-bold tracking-wide">
+                📚 Bella英语知识库
+            </h1>
+            <p class="mt-2 text-slate-300 text-sm md:text-base">通过视频学习常用英语表达</p>
+        </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="max-w-7xl mx-auto px-4 md:px-6 py-8">
+        <div class="flex flex-col lg:flex-row gap-6">
+            <!-- 左栏：视频区域 -->
+            <div class="lg:w-[60%]">
+                <div class="bg-white rounded-xl shadow-md overflow-hidden">
+                    <div class="p-4 bg-slate-800 text-white">
+                        <h2 class="font-semibold text-lg">🎬 今日学习视频</h2>
+                    </div>
+                    <div class="relative aspect-video bg-slate-900">
+                        <iframe
+                            class="absolute inset-0 w-full h-full"
+                            src="https://www.youtube.com/embed/q4sJ4hMJd8M"
+                            title="YouTube video player"
+                            frameborder="0"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowfullscreen>
+                        </iframe>
+                    </div>
+                    <div class="p-4 bg-slate-50 border-t border-slate-200">
+                        <p class="text-slate-600 text-sm">
+                            <span class="font-semibold text-slate-800">学习提示：</span>
+                            观看视频时注意听native speaker的发音和语调，尝试跟读练习。
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右栏：表达清单 -->
+            <div class="lg:w-[40%]">
+                <div class="bg-white rounded-xl shadow-md overflow-hidden h-full">
+                    <div class="p-4 bg-amber-500 text-white">
+                        <h2 class="font-semibold text-lg flex items-center gap-2">
+                            📝 本视频地道表达清单
+                        </h2>
+                    </div>
+                    <div class="p-5 space-y-4" id="expressions-list">
+                        <div class="text-center py-8 text-slate-400">
+                            <div class="animate-pulse">加载中...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 底部收藏夹 -->
+    <section class="max-w-7xl mx-auto px-4 md:px-6 pb-8">
+        <div class="bg-gradient-to-r from-amber-50 to-orange-50 rounded-xl shadow-md border border-amber-100">
+            <div class="p-4 border-b border-amber-200 bg-white/50 rounded-t-xl">
+                <h2 class="font-title text-xl font-bold text-slate-800 flex items-center gap-2">
+                    ⭐ 我的收藏夹
+                    <span id="favorites-count" class="text-sm font-normal text-slate-500 bg-slate-100 px-2 py-1 rounded-full">0</span>
+                </h2>
+            </div>
+            <div class="p-5">
+                <div id="favorites-list" class="flex flex-wrap gap-3 min-h-[60px]">
+                    <p id="empty-message" class="text-slate-400 text-sm italic w-full text-center py-4">
+                        点击上方表达旁边的 ⭐ 按钮收藏它们～
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 页脚 -->
+    <footer class="bg-slate-800 text-slate-400 py-4 text-center text-sm">
+        <p>🎯 每天进步一点点，坚持就是胜利！</p>
+    </footer>
+
+    <script>
+        // 全局变量
+        let expressions = [];
+        const favorites = new Set();
+
+        // 初始化
+        async function init() {
+            try {
+                await loadExpressions();
+                renderExpressions();
+                renderFavorites();
+            } catch (error) {
+                console.error('加载数据失败:', error);
+                document.getElementById('expressions-list').innerHTML = `
+                    <div class="text-center py-8 text-red-500">
+                        <p>⚠️ 数据加载失败</p>
+                        <p class="text-sm text-slate-400 mt-2">请确保使用本地服务器打开页面（推荐使用VSCode的Live Server插件）</p>
+                    </div>
+                `;
+            }
+        }
+
+        // 加载JSON数据
+        async function loadExpressions() {
+            const response = await fetch('./data/expressions.json');
+            if (!response.ok) throw new Error('Failed to load');
+
+            const data = await response.json();
+            // 为每条数据添加唯一id
+            expressions = data.map((item, index) => ({
+                id: index + 1,
+                ...item
+            }));
+        }
+
+        // 渲染表达清单
+        function renderExpressions() {
+            const container = document.getElementById('expressions-list');
+
+            if (expressions.length === 0) {
+                container.innerHTML = '<p class="text-slate-400 text-center py-4">暂无数据</p>';
+                return;
+            }
+
+            container.innerHTML = expressions.map(expr => `
+                <div id="expr-${expr.id}" class="scroll-margin-top border border-slate-200 rounded-lg p-4 hover:shadow-md transition-shadow duration-200" data-id="${expr.id}">
+                    <!-- 单词/短语 + 音标 -->
+                    <div class="flex items-start justify-between gap-3 mb-3">
+                        <div>
+                            <h3 class="text-xl font-bold text-slate-800">${expr.expression}</h3>
+                            <p class="text-amber-600 text-sm mt-1 font-mono">${expr.phonetic}</p>
+                        </div>
+                        <button
+                            onclick="toggleFavorite(${expr.id})"
+                            id="btn-${expr.id}"
+                            class="收藏-btn flex-shrink-0 px-4 py-2 rounded-lg font-medium text-sm transition-all duration-200 border-2
+                            border-amber-500 text-amber-600 hover:bg-amber-500 hover:text-white
+                            bg-white">
+                            ⭐ 收藏
+                        </button>
+                    </div>
+
+                    <!-- 中文释义 -->
+                    <div class="mb-2">
+                        <span class="inline-block bg-amber-100 text-amber-700 text-xs px-2 py-1 rounded">中文</span>
+                        <span class="text-slate-700 ml-2">${expr.chinese}</span>
+                    </div>
+
+                    <!-- 英文释义 -->
+                    <div class="mb-2">
+                        <span class="inline-block bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded">English</span>
+                        <span class="text-slate-600 ml-2 text-sm">${expr.english}</span>
+                    </div>
+
+                    <!-- 例句 -->
+                    <div class="mt-3 pt-3 border-t border-slate-100">
+                        <p class="text-slate-500 text-xs mb-1">📖 例句 Example:</p>
+                        <p class="text-slate-700 italic text-sm">"${expr.example}"</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 切换收藏状态
+        function toggleFavorite(id) {
+            const btn = document.getElementById(`btn-${id}`);
+
+            if (favorites.has(id)) {
+                favorites.delete(id);
+                btn.innerHTML = '⭐ 收藏';
+                btn.className = '收藏-btn flex-shrink-0 px-4 py-2 rounded-lg font-medium text-sm transition-all duration-200 border-2 border-amber-500 text-amber-600 hover:bg-amber-500 hover:text-white bg-white';
+            } else {
+                favorites.add(id);
+                btn.innerHTML = '✅ 已收藏';
+                btn.className = '收藏-btn flex-shrink-0 px-4 py-2 rounded-lg font-medium text-sm transition-all duration-200 border-2 border-emerald-500 text-emerald-600 hover:bg-emerald-500 hover:text-white bg-emerald-50';
+            }
+
+            renderFavorites();
+        }
+
+        // 跳转到对应表达位置
+        function scrollToExpression(id) {
+            const element = document.getElementById(`expr-${id}`);
+            if (element) {
+                element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                // 高亮显示
+                element.classList.add('ring-2', 'ring-amber-400');
+                setTimeout(() => {
+                    element.classList.remove('ring-2', 'ring-amber-400');
+                }, 2000);
+            }
+        }
+
+        // 渲染收藏夹
+        function renderFavorites() {
+            const container = document.getElementById('favorites-list');
+            const countEl = document.getElementById('favorites-count');
+
+            countEl.textContent = favorites.size;
+
+            if (favorites.size === 0) {
+                container.innerHTML = `
+                    <p id="empty-message" class="text-slate-400 text-sm italic w-full text-center py-4">
+                        点击上方表达旁边的 ⭐ 按钮收藏它们～
+                    </p>
+                `;
+                return;
+            }
+
+            const favoriteExpressions = expressions.filter(expr => favorites.has(expr.id));
+            container.innerHTML = favoriteExpressions.map(expr => `
+                <button
+                    onclick="scrollToExpression(${expr.id})"
+                    class="inline-flex items-center gap-2 bg-white border border-amber-200 rounded-full px-4 py-2 shadow-sm hover:shadow-md hover:border-amber-400 transition-all duration-200 cursor-pointer group">
+                    <span class="font-semibold text-slate-700 group-hover:text-amber-600">${expr.expression}</span>
+                    <span class="text-slate-400 text-xs">(${expr.chinese})</span>
+                    <span
+                        onclick="event.stopPropagation(); toggleFavorite(${expr.id})"
+                        class="ml-1 text-emerald-500 hover:text-red-500 text-lg leading-none transition-colors"
+                        title="取消收藏">
+                        ×
+                    </span>
+                </button>
+            `).join('');
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
